@@ -1,0 +1,10 @@
+node_modules
+dist
+.env
+.env.*
+!.env.example
+samples/
+*.raw.json
+*.guion.txt
+test-results
+playwright-report
