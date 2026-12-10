@@ -1,0 +1,29 @@
+# App + cliente de NetBird. La app comparte la red del cliente: no publica puertos
+# y solo se alcanza por NetBird (por ejemplo, con su Reverse Proxy) en el puerto 8787.
+services:
+  netbird:
+    image: netbirdio/netbird:latest
+    hostname: ${NB_HOSTNAME:-transcriptor}
+    restart: unless-stopped
+    cap_add: [NET_ADMIN, SYS_ADMIN, SYS_RESOURCE]
+    devices:
+      - /dev/net/tun
+    environment:
+      NB_SETUP_KEY: ${NB_SETUP_KEY:?Falta NB_SETUP_KEY}
+      NB_MANAGEMENT_URL: ${NB_MANAGEMENT_URL:-https://api.netbird.io:443}
+      NB_HOSTNAME: ${NB_HOSTNAME:-transcriptor}
+    volumes:
+      # Identidad del peer (claves y configuración). Sin ella, cada reinicio registra un peer nuevo.
+      - netbird-state:/var/lib/netbird
+
+  app:
+    build: .
+    restart: unless-stopped
+    network_mode: service:netbird
+    depends_on: [netbird]
+    environment:
+      AI_GATEWAY_API_KEY: ${AI_GATEWAY_API_KEY:?Falta AI_GATEWAY_API_KEY}
+      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-100}
+
+volumes:
+  netbird-state:

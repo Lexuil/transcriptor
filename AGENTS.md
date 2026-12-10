@@ -41,6 +41,7 @@ Antes de terminar un cambio: `typecheck`, `test` y, si toca la interfaz, `test:e
 - Seguimiento del audio (`use-follow.ts`): se desplaza solo mientras el turno activo esté a la vista. No usar `scroll-padding` en la página: al enfocar la barra fija, el navegador la desplaza.
 - Si cambia el uso de una pantalla, actualizar también la ayuda (`src/features/help/help-sheet.tsx`).
 - `POST /api/transcribe` responde NDJSON con latidos para que los proxies no corten la espera. Los errores posteriores al inicio llegan como evento, con estado HTTP 200.
+- `docker-compose.yml`: la app usa `network_mode: service:netbird` y solo es accesible por NetBird (Reverse Proxy al puerto 8787 del peer). No le añadas `ports` ni `networks`. El volumen `netbird-state` guarda la identidad del peer: no lo elimines al redesplegar.
 - `maxRetries: 0` a propósito: cada reintento puede cobrarse.
 - `fetch` y `Agent` deben importarse ambos de `undici`; el `fetch` global corta a los 5 minutos.
 - No se conoce el límite de tamaño del gateway. Solo está comprobado un archivo de 15 MB; `MAX_UPLOAD_MB` es 100 por defecto.
