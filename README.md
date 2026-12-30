@@ -39,6 +39,8 @@ docker run -p 8787:8787 -e AI_GATEWAY_API_KEY=... transcriptor
 6. **Domains**: tu dominio, Container Port `8787`, HTTPS activado y Let's Encrypt. No hace falta publicar puertos en Advanced > Ports.
 7. Pulsa **Deploy** y comprueba `https://tu-dominio/api/health`: debe responder `"configured":true`.
 
+**Con Compose.** También puedes crear un servicio **Compose** con Compose Path `./docker-compose.yml`. Las variables son las mismas; en **Domains** elige el servicio `app` y el puerto `8787`. *Advanced > Security* es solo para aplicaciones: aquí protege el acceso por otro medio.
+
 **Subidas lentas.** Traefik corta por defecto las peticiones cuyo envío tarda más de 60 segundos. Para audios grandes o conexiones lentas, amplíalo en la configuración estática de Traefik (`/etc/dokploy/traefik/traefik.yml`), sin borrar lo que ya tenga `websecure`, y reinicia Traefik:
 
 ```yaml
@@ -50,28 +52,6 @@ entryPoints:
 ```
 
 El audio se procesa en memoria: reserva varias veces su tamaño por cada transcripción simultánea.
-
-## Desplegar con NetBird
-
-`docker-compose.yml` levanta la app junto a un cliente de NetBird. La app usa la red de ese cliente: no publica puertos, no necesita dominio en Dokploy y solo se alcanza dentro de tu red NetBird, en el puerto `8787` del peer.
-
-| Variable | Por defecto | |
-|---|---|---|
-| `NB_SETUP_KEY` | | Obligatoria. Setup key de NetBird |
-| `NB_MANAGEMENT_URL` | `https://api.netbird.io:443` | Cambia si usas NetBird propio |
-| `NB_HOSTNAME` | `transcriptor` | Nombre del peer |
-| `AI_GATEWAY_API_KEY` | | Obligatoria |
-| `MAX_UPLOAD_MB` | `100` | |
-
-1. En NetBird crea una **setup key reutilizable** y no efímera. La clave solo se usa en el primer arranque.
-2. En Dokploy crea un servicio **Compose** con este repositorio, rama `main` y Compose Path `./docker-compose.yml`. No añadas dominios y deja desactivado *Isolated Deployment*: la app comparte la red del cliente y no admite redes propias.
-3. En **Environment**, define las variables de la tabla y pulsa **Deploy**. El peer `transcriptor` debe aparecer conectado en NetBird.
-4. En NetBird, **Networking > Reverse Proxy > Services > Add Service**: modo HTTP, tu subdominio, destino tipo **Peer** (`transcriptor`), protocolo `HTTP`, puerto `8787`. En **Authentication** elige SSO, contraseña o PIN: es el acceso a la app.
-5. Abre `https://tu-servicio/api/health`: debe responder `"configured":true`.
-
-**La conexión se conserva.** La identidad del peer (sus claves) vive en el volumen `netbird-state`. Mientras exista, los redespliegues reutilizan el mismo peer y su IP. Si lo borras, se registra un peer nuevo con la setup key (si sigue siendo válida) y debes cambiar el destino del servicio.
-
-Fuera de Dokploy basta con `docker compose up -d --build` y un `.env` con esas variables.
 
 ## Datos
 
